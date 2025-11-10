@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate SWP Calculator - Glassmorphism & Advanced Chart</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- Core Styling (Modern Dark Theme with Glassmorphism) --- */
+        
+        :root {
+            --bg-color: #121212;         /* Deep Black Background */
+            --card-color: rgba(30, 30, 30, 0.7); /* Slightly transparent dark for glass effect */
+            --input-bg: #2a2a2a;        /* Darker input background */
+            --border-color: rgba(60, 60, 60, 0.8);
+            --text-primary: #ffffff;    
+            --text-secondary: #aaaaaa;  
+            --accent-green: #00ff7f;     /* Brighter Green Accent */
+            --accent-green-dark: #00cc66;
+            --chart-red: #ff4d6d;        /* Vivid Red for Withdrawn */
+            --chart-blue: #00bfff;       /* Vivid Blue for Remaining Corpus */
+            --chart-yellow: #ffeb3b;     /* Vivid Yellow for Initial Investment/Inflation */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Fira Sans', sans-serif;
+            background: linear-gradient(135deg, #121212, #2c3e50); /* Gradient for depth */
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* --- Glassmorphism Card Effect --- */
+        .calculator-container {
+            width: 100%;
+            max-width: 450px;
+            background-color: var(--card-color);
+            backdrop-filter: blur(10px); /* Glass effect */
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 25px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        /* Top display (Total Remaining Corpus) */
+        .display-area {
+            background-color: rgba(20, 20, 20, 0.8); 
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .display-area .label {
+            font-size: 18px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .display-area .total {
+            font-size: 42px;
+            font-weight: 700;
+            color: var(--chart-blue); 
+            text-shadow: 0 0 10px rgba(0, 191, 255, 0.5); /* Subtle glow */
+        }
+
+        /* Input section styling */
+        .input-section {
+            padding: 30px 25px 35px 25px;
+        }
+
+        .input-group {
+            margin-bottom: 28px;
+        }
+
+        /* Input field styling */
+        .input-group input[type="number"] {
+            width: 100%;
+            padding: 16px 18px; 
+            font-size: 17px;
+            font-weight: 500;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .input-group input[type="number"]:focus {
+            border-color: var(--chart-blue);
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 191, 255, 0.5);
+        }
+
+        /* Slider and Labels */
+        .slider-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            background-color: #3e3e3e;
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
+        
+        /* Calculate button */
+        #calculate-btn {
+            width: 100%;
+            padding: 18px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--bg-color); 
+            background-color: var(--accent-green);
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(0, 255, 127, 0.5);
+        }
+
+        /* Output / Result section */
+        .output-section {
+            padding: 30px 25px 25px 25px;
+            background-color: var(--card-color);
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            display: none; 
+        }
+
+        /* Chart container */
+        .chart-container {
+            width: 100%;
+            max-width: 250px; 
+            height: 250px;
+            margin: 0 auto 30px auto;
+            position: relative;
+        }
+
+        /* Result details */
+        .results {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding-bottom: 10px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 17px;
+            padding: 8px 0;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+        }
+        
+        .result-item span:first-child {
+            font-weight: 500;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 5px currentColor;
+        }
+        .dot-withdrawn { background-color: var(--chart-red); }
+        .dot-remaining { background-color: var(--chart-blue); }
+        .dot-initial { background-color: var(--chart-yellow); }
+
+        .result-item span:last-child {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* Exhaustion Status */
+        #last-for-years.exhausted {
+            color: var(--chart-red);
+            font-weight: 800;
+            text-shadow: 0 0 5px rgba(255, 77, 109, 0.8);
+        }
+        
+        /* New: Chart Center Text */
+        #chart-center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            line-height: 1.2;
+            pointer-events: none;
+        }
+        #chart-center-text .title {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        #chart-center-text .value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* Slider Thumb Styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #444;
+            border-radius: 5px;
+            outline: none;
+            margin-top: 15px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--chart-blue);
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid var(--card-color);
+            box-shadow: 0 0 8px rgba(0, 191, 255, 0.8);
+        }
+        #inflation-rate::-webkit-slider-thumb {
+            background: var(--chart-yellow);
+            box-shadow: 0 0 8px rgba(255, 235, 59, 0.8);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="calculator-container">
+        
+        <div class="display-area">
+            <div class="label">Total Remaining Corpus</div>
+            <div class="total" id="ending-corpus-display">₹0</div>
+        </div>
+
+        <div class="input-section">
+            
+            <div class="input-group">
+                <label for="total-investment">Total Investment (₹)</label>
+                <input type="number" id="total-investment" value="5000000" placeholder="e.g., 5000000">
+            </div>
+
+            <div class="input-group">
+                <label for="monthly-withdrawal">Initial Monthly Withdrawal (₹)</label>
+                <input type="number" id="monthly-withdrawal" value="40000" placeholder="e.g., 40000">
+            </div>
+
+            <div class="input-group">
+                <label for="time-years">Withdrawal Period (Years)</label>
+                <input type="number" id="time-years" value="20" placeholder="e.g., 20">
+            </div>
+
+            <div class="input-group">
+                <label for="return-rate">
+                    <span>Expected Return Rate</span>
+                    <span id="return-value" class="slider-value">8.0%</span>
+                </label>
+                <input type="range" id="return-rate" min="1" max="15" value="8" step="0.5">
+            </div>
+
+            <div class="input-group">
+                <label for="inflation-rate">
+                    <span>Expected Inflation Rate</span>
+                    <span id="inflation-value" class="slider-value">6.0%</span>
+                </label>
+                <input type="range" id="inflation-rate" min="0" max="10" value="6" step="0.1">
+            </div>
+
+            <button id="calculate-btn">Calculate SWP with Inflation</button>
+        </div>
+
+        <div class="output-section" id="output-section">
+            
+            <div class="chart-container">
+                <canvas id="swpChart"></canvas>
+                <div id="chart-center-text">
+                    <div class="title">Total Value</div>
+                    <div class="value" id="chart-center-value">₹0</div>
+                </div>
+            </div>
+
+            <div class="results">
+                <div class="result-item">
+                    <span><span class="dot dot-initial"></span>Initial Investment</span>
+                    <span id="initial-investment-display">₹0</span>
+                </div>
+                <div class="result-item">
+                    <span><span class="dot dot-withdrawn"></span>Total Withdrawn (Adjusted)</span>
+                    <span id="total-withdrawn">₹0</span>
+                </div>
+                <div class="result-item">
+                    <span><span class="dot dot-remaining"></span>Remaining Corpus</span>
+                    <span id="remaining-corpus">₹0</span>
+                </div>
+                <div class="result-item" style="border-bottom: none;">
+                    <span>**Investment Lasts For**</span>
+                    <span id="last-for-years">20 Years</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get DOM Elements
+        const totalInvestmentInput = document.getElementById('total-investment');
+        const monthlyWithdrawalInput = document.getElementById('monthly-withdrawal');
+        const timeYearsInput = document.getElementById('time-years');
+        const returnRateInput = document.getElementById('return-rate');
+        const inflationRateInput = document.getElementById('inflation-rate');
+
+        const returnValueSpan = document.getElementById('return-value');
+        const inflationValueSpan = document.getElementById('inflation-value');
+        const outputSection = document.getElementById('output-section');
+
+        // Output Elements
+        const endingCorpusDisplay = document.getElementById('ending-corpus-display');
+        const initialInvestmentDisplay = document.getElementById('initial-investment-display');
+        const totalWithdrawnSpan = document.getElementById('total-withdrawn');
+        const remainingCorpusSpan = document.getElementById('remaining-corpus');
+        const lastForYearsSpan = document.getElementById('last-for-years');
+        const chartCenterValue = document.getElementById('chart-center-value');
+
+        // Chart.js Variable
+        const ctx = document.getElementById('swpChart').getContext('2d');
+        let swpChart;
+
+        // Function to format currency (Indian Rupees)
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-IN', {
+                style: 'currency',
+                currency: 'INR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
+            }).format(amount);
+        }
+
+        // Event Listeners for smooth, real-time updates
+        const inputs = [returnRateInput, inflationRateInput, totalInvestmentInput, monthlyWithdrawalInput, timeYearsInput];
+        inputs.forEach(input => {
+            input.addEventListener('input', () => {
+                if (input.type === 'range') {
+                    document.getElementById(input.id.replace('-rate', '-value')).textContent = `${parseFloat(input.value).toFixed(1)}%`;
+                }
+                calculateSWP();
+            });
+        });
+        document.getElementById('calculate-btn').addEventListener('click', calculateSWP);
+
+        // --- Main Calculation Function ---
+        function calculateSWP() {
+            let initialInvestment = parseFloat(totalInvestmentInput.value); 
+            let monthlyWithdrawal = parseFloat(monthlyWithdrawalInput.value);
+            const annualReturnRate = parseFloat(returnRateInput.value); 
+            const annualInflationRate = parseFloat(inflationRateInput.value);
+            const years = parseFloat(timeYearsInput.value); 
+
+            // Validation
+            if (isNaN(initialInvestment) || initialInvestment <= 0 ||
+                isNaN(monthlyWithdrawal) || monthlyWithdrawal <= 0 ||
+                isNaN(annualReturnRate) || annualReturnRate <= 0 ||
+                isNaN(years) || years <= 0) {
+                
+                endingCorpusDisplay.textContent = '₹0';
+                totalWithdrawnSpan.textContent = '₹0';
+                remainingCorpusSpan.textContent = '₹0';
+                chartCenterValue.textContent = '₹0';
+                lastForYearsSpan.textContent = '---';
+                outputSection.style.display = 'none';
+                return;
+            }
+
+            // --- SWP Simulation Logic (Monthly with Annual Inflation Adjustment) ---
+            const totalMonths = Math.round(years * 12);
+            const monthlyRate = annualReturnRate / 100 / 12;
+            const annualInflationFactor = 1 + (annualInflationRate / 100);
+            
+            let currentBalance = initialInvestment;
+            let totalWithdrawn = 0;
+            let monthsLasted = 0;
+            let currentMonthlyWithdrawal = monthlyWithdrawal;
+
+            initialInvestmentDisplay.textContent = formatCurrency(initialInvestment);
+
+            for (let m = 1; m <= totalMonths; m++) {
+                
+                // Annual Inflation Adjustment (Start of the year: Month 1, 13, 25, etc.)
+                if (m > 1 && (m - 1) % 12 === 0) {
+                    currentMonthlyWithdrawal *= annualInflationFactor;
+                }
+
+                if (currentBalance < 0.01) {
+                    break;
+                }
+
+                // Interest calculation (on start of month balance)
+                const monthlyInterest = currentBalance * monthlyRate;
+                currentBalance += monthlyInterest;
+
+                // Withdrawal
+                let withdrawal = Math.min(currentMonthlyWithdrawal, currentBalance);
+                
+                currentBalance -= withdrawal;
+                totalWithdrawn += withdrawal;
+                monthsLasted = m;
+
+                if (currentBalance < 0.01) {
+                    currentBalance = 0;
+                    break;
+                }
+            }
+            
+            const endingCorpus = Math.max(0, currentBalance);
+
+            // --- Display Results ---
+            endingCorpusDisplay.textContent = formatCurrency(endingCorpus);
+            totalWithdrawnSpan.textContent = formatCurrency(totalWithdrawn);
+            remainingCorpusSpan.textContent = formatCurrency(endingCorpus);
+            
+            // Set Chart Center Text (Total Corpus: Remaining + Withdrawn)
+            const totalCorpus = endingCorpus + totalWithdrawn;
+            chartCenterValue.textContent = formatCurrency(totalCorpus);
+
+            let lastForText;
+            lastForYearsSpan.classList.remove('exhausted');
+
+            if (monthsLasted < totalMonths && endingCorpus < 1) {
+                const actualYears = Math.floor(monthsLasted / 12);
+                const actualMonths = monthsLasted % 12;
+                lastForText = `${actualYears} Yrs ${actualMonths} Mos (EXHAUSTED)`;
+                lastForYearsSpan.classList.add('exhausted');
+            } else {
+                lastForText = `${years} Years (Full Tenure)`;
+            }
+            
+            lastForYearsSpan.textContent = lastForText;
+
+            outputSection.style.display = 'block';
+
+            // Update the chart
+            updateChart(totalWithdrawn, endingCorpus);
+        }
+
+        // Function to Create or Update the Doughnut Chart
+        function updateChart(withdrawn, remaining) {
+            // Get CSS Variables
+            const withdrawnColor = getComputedStyle(document.documentElement).getPropertyValue('--chart-red').trim();
+            const remainingColor = getComputedStyle(document.documentElement).getPropertyValue('--chart-blue').trim();
+            const cardColor = getComputedStyle(document.documentElement).getPropertyValue('--card-color').trim();
+
+            const chartData = (remaining > 0) ? [withdrawn, remaining] : [withdrawn, 0]; 
+            const chartColors = (remaining > 0) ? [withdrawnColor, remainingColor] : [withdrawnColor, 'transparent'];
+
+            if (swpChart) {
+                swpChart.destroy();
+            }
+
+            // Advanced Chart Configuration
+            swpChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Total Withdrawn (Adjusted)', 'Remaining Corpus'],
+                    datasets: [{
+                        data: chartData,
+                        backgroundColor: chartColors,
+                        borderColor: cardColor, 
+                        borderWidth: 10, 
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, 
+                    cutout: '85%', 
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    let value = context.raw;
+                                    return `${label}: ${formatCurrency(value)}`;
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        animateRotate: true,
+                        animateScale: true
+                    }
+                }
+            });
+        }
+        
+        // Initial setup
+        document.addEventListener('DOMContentLoaded', () => {
+            returnValueSpan.textContent = `${parseFloat(returnRateInput.value).toFixed(1)}%`;
+            inflationValueSpan.textContent = `${parseFloat(inflationRateInput.value).toFixed(1)}%`;
+            calculateSWP();
+        });
+
+    </script>
+
+</body>
+</html>
